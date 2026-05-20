@@ -1,0 +1,94 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-filter"
+version = "0.1.0"
+description = "Local MCP proxy that filters tools based on agent context"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [
+    { name = "MCP Filter Team" },
+]
+keywords = ["mcp", "ai", "agents", "tool-routing", "semantic-filtering", "model-context-protocol"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.urls]
+Homepage = "https://github.com/anomalyco/mcp-filter"
+Documentation = "https://github.com/anomalyco/mcp-filter#readme"
+Repository = "https://github.com/anomalyco/mcp-filter"
+Issues = "https://github.com/anomalyco/mcp-filter/issues"
+
+dependencies = [
+    "click>=8.1.0",
+    "aiosqlite>=0.20.0",
+    "sentence-transformers>=3.0.0",
+    "python-multipart>=0.0.20",
+    "toml>=0.10.2",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30.0",
+    "alembic>=1.14.0",
+    "redis[hiredis]>=5.2.0",
+    "qdrant-client>=1.12.0",
+    "arq>=0.26.0",
+    "mcp>=1.0.0",
+    "httpx>=0.28.1",
+    "openai>=1.58.0",
+    "numpy>=2.2.0",
+    "structlog>=24.4.0",
+    "rich>=13.9.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "sentry-sdk>=2.18.0",
+    "prometheus-client>=0.21.0",
+    "cryptography>=44.0.0",
+    "tenacity>=9.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.8.0",
+    "pyright>=1.1.400",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "pytest-cov>=6.0.0",
+    "testcontainers[postgres,redis,qdrant]>=4.0.0",
+    "httpx>=0.28.1",
+    "respx>=0.22.0",
+]
+
+[project.scripts]
+mcpfilter = "mcpfilter.cli.main:run"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcpfilter"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+ignore = ["E501"]
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+include = ["src"]
+exclude = ["**/__pycache__"]
+
+[tool.pytest]
+asyncio_mode = "auto"
+testpaths = ["tests"]
