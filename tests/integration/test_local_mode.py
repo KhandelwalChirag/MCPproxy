@@ -1,22 +1,17 @@
-import asyncio
-import json
 import os
 import tempfile
-import pytest
 from pathlib import Path
-from unittest.mock import AsyncMock, patch, MagicMock
 
+import pytest
+
+from mcpfilter.core.audit import AuditLogger
 from mcpfilter.core.config import Config
-from mcpfilter.core.sqlite_database import SQLiteDatabase
 from mcpfilter.core.memory_cache import MemoryCache
 from mcpfilter.core.numpy_vector_store import NumpyVectorStore
-from mcpfilter.registry.registry import ToolRegistry
+from mcpfilter.core.sqlite_database import SQLiteDatabase
 from mcpfilter.proxy.session import SessionManager
-from mcpfilter.engine.embedding import EmbeddingService
-from mcpfilter.engine.semantic_engine import SemanticEngine
 from mcpfilter.registry.classifier import DomainClassifier
-from mcpfilter.proxy.handlers import ToolListHandler, ToolCallHandler
-from mcpfilter.core.audit import AuditLogger
+from mcpfilter.registry.registry import ToolRegistry
 
 
 @pytest.fixture
@@ -76,7 +71,8 @@ async def test_local_mode_db_operations(local_backends):
     cfg, db, redis_client, qdrant = local_backends
 
     async with db.session() as session:
-        from sqlalchemy import select, func
+        from sqlalchemy import func, select
+
         from mcpfilter.core.models import MCPServer
 
         result = await session.execute(select(func.count(MCPServer.id)))
@@ -170,7 +166,6 @@ async def test_local_mode_audit_logger(local_backends):
     await audit_logger.log_tool_call(
         tenant_id="local",
         session_id="test-session",
-        event_type="tool_call",
         tool_name="read_file",
         was_in_filtered_set=True,
         success=True,
@@ -179,7 +174,8 @@ async def test_local_mode_audit_logger(local_backends):
     )
 
     async with db.session() as session:
-        from sqlalchemy import select, func
+        from sqlalchemy import func, select
+
         from mcpfilter.core.models import AuditLog
 
         result = await session.execute(

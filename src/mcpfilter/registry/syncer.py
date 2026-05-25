@@ -1,14 +1,12 @@
-import asyncio
-import json
 from datetime import datetime
-from typing import Optional
-from sqlalchemy import select, update
-from mcp import ClientSession
-from mcp.client.stdio import stdio_client
-from mcp.client.sse import sse_client
 
-from ..core.models import MCPServer, Tool, ToolTransition
+from mcp import ClientSession
+from mcp.client.sse import sse_client
+from mcp.client.stdio import stdio_client
+from sqlalchemy import update
+
 from ..core.logging import get_logger
+from ..core.models import MCPServer
 
 logger = get_logger(__name__)
 
@@ -42,7 +40,7 @@ class SyncWorker:
                 return {"status": "error", "reason": "server_not_found"}
 
             logger.info("sync_started", server_id=server_id, server_name=server["name"])
-            
+
             async with self.db.session() as session:
                 stmt = update(MCPServer).where(
                     MCPServer.id == server["_id"]
@@ -51,7 +49,7 @@ class SyncWorker:
                 await session.commit()
 
             tools = await self._fetch_tools_from_server(server)
-            
+
             if not tools:
                 return {"status": "empty", "tools_count": 0}
 
@@ -62,7 +60,7 @@ class SyncWorker:
             new_tool_ids = []
             for tool, embedding in zip(tools, embeddings):
                 tool_domain = self.classifier.classify(tool["name"], tool.get("description")) if self.classifier else None
-                
+
                 tool_id = await self._upsert_tool(tenant_id, server_id, tool, tool_domain)
                 new_tool_ids.append(str(tool_id))
 
@@ -109,9 +107,10 @@ class SyncWorker:
         finally:
             await self.redis.release_lock(f"sync:{server_id}")
 
-    async def _get_server(self, tenant_id: str, server_id: str) -> Optional[dict]:
+    async def _get_server(self, tenant_id: str, server_id: str) -> dict | None:
         async with self.db.session() as session:
             from sqlalchemy import select
+
             from ..core.models import MCPServer as MCPServerModel
             query = select(MCPServerModel).where(
                 MCPServerModel.tenant_id == tenant_id,
@@ -150,10 +149,8 @@ class SyncWorker:
         command = server["command"]
         args = server["args"] or []
         env = server["env"] or {}
-        
-        import asyncio
-        from mcp.client.stdio import stdio_client
-        
+
+
         async with stdio_client({"command": command, "args": args, "env": env}) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
@@ -169,18 +166,17 @@ class SyncWorker:
 
     async def _fetch_sse(self, server: dict) -> list[dict]:
         url = server.get("url", "")
-        async with sse_client(url) as (read, write):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
-                tools_result = await session.list_tools()
-                return [
-                    {
-                        "name": t.name,
-                        "description": t.description,
-                        "input_schema": t.inputSchema,
-                    }
-                    for t in tools_result.tools
-                ]
+        async with sse_client(url) as (read, write), ClientSession(read, write) as session:
+            await session.initialize()
+            tools_result = await session.list_tools()
+            return [
+                {
+                    "name": t.name,
+                    "description": t.description,
+                    "input_schema": t.inputSchema,
+                }
+                for t in tools_result.tools
+            ]
 
     async def _fetch_http(self, server: dict) -> list[dict]:
         return []
@@ -194,6 +190,7 @@ class SyncWorker:
     ) -> str:
         async with self.db.session() as session:
             from sqlalchemy import select
+
             from ..core.models import Tool as ToolModel
             query = select(ToolModel).where(
                 ToolModel.tenant_id == tenant_id,
@@ -202,7 +199,7 @@ class SyncWorker:
             )
             result = await session.execute(query)
             existing = result.scalar_one_or_none()
-            
+
             if existing:
                 existing.description = tool_data.get("description")
                 existing.input_schema = tool_data.get("input_schema")
@@ -231,6 +228,7 @@ class SyncWorker:
     async def _get_existing_tool_ids(self, tenant_id: str, server_id: str) -> list[str]:
         async with self.db.session() as session:
             from sqlalchemy import select
+
             from ..core.models import Tool as ToolModel
             query = select(ToolModel.id).where(
                 ToolModel.tenant_id == tenant_id,
@@ -242,6 +240,7 @@ class SyncWorker:
     async def _mark_stale_tools(self, tenant_id: str, tool_ids: list[str]) -> None:
         async with self.db.session() as session:
             from sqlalchemy import update
+
             from ..core.models import Tool as ToolModel
             stmt = update(ToolModel).where(
                 ToolModel.tenant_id == tenant_id,

@@ -1,14 +1,14 @@
+import asyncio
 import json
 import time
-import asyncio
-from typing import Any, Optional
+from typing import Any
 
 
 class MemoryCache:
     def __init__(self, url: str = "", tenant_id: str = "local"):
         self.url = url
         self.tenant_id = tenant_id
-        self._store: dict[str, tuple[Any, Optional[float]]] = {}
+        self._store: dict[str, tuple[Any, float | None]] = {}
         self._key_index: dict[str, set[str]] = {}
         self._lock = asyncio.Lock()
         self._locks: dict[str, asyncio.Lock] = {}
@@ -48,7 +48,7 @@ class MemoryCache:
         self._store.clear()
         self._key_index.clear()
 
-    async def get(self, key: str) -> Optional[bytes]:
+    async def get(self, key: str) -> bytes | None:
         async with self._lock:
             full_key = self._key(key)
             if self._is_expired(full_key):
@@ -60,7 +60,7 @@ class MemoryCache:
         self,
         key: str,
         value: bytes,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         async with self._lock:
             full_key = self._key(key)
@@ -80,7 +80,7 @@ class MemoryCache:
             full_key = self._key(key)
             return not self._is_expired(full_key)
 
-    async def get_json(self, key: str) -> Optional[Any]:
+    async def get_json(self, key: str) -> Any | None:
         data = await self.get(key)
         if data is None:
             return None
@@ -92,7 +92,7 @@ class MemoryCache:
         self,
         key: str,
         value: Any,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         await self.set(key, json.dumps(value).encode("utf-8"), ttl_seconds)
 

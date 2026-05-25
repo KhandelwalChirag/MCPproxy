@@ -1,10 +1,10 @@
+
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
-from typing import Optional
 
-from .auth import get_db
 from ..core.database import Database
-from ..core.metrics import get_metrics, get_content_type
+from ..core.metrics import get_content_type, get_metrics
+from .auth import get_db
 
 router = APIRouter()
 
@@ -34,8 +34,8 @@ async def check_database_health(db: Database) -> str:
 
 async def check_redis_health() -> str:
     try:
-        from ..core.redis_client import RedisClient
         from ..core.config import Config
+        from ..core.redis_client import RedisClient
         cfg = Config.load()
         redis = RedisClient(cfg.redis.url, tenant_id="health_check")
         await redis.connect()
@@ -49,8 +49,8 @@ async def check_redis_health() -> str:
 
 async def check_qdrant_health() -> str:
     try:
-        from ..core.qdrant_client import QdrantClientWrapper
         from ..core.config import Config
+        from ..core.qdrant_client import QdrantClientWrapper
         cfg = Config.load()
         qdrant = QdrantClientWrapper(cfg.qdrant.url)
         qdrant.connect()

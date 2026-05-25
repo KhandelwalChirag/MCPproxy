@@ -1,8 +1,6 @@
-from datetime import datetime
-from typing import Optional
 
-from ..core.models import AuditLog
 from ..core.logging import get_logger
+from ..core.models import AuditLog
 
 logger = get_logger(__name__)
 
@@ -20,7 +18,7 @@ class AuditLogger:
         success: bool,
         duration_ms: int,
         phase: str,
-        error_message: Optional[str] = None,
+        error_message: str | None = None,
     ) -> None:
         async with self.db.session() as session:
             log_entry = AuditLog(
@@ -51,7 +49,7 @@ class AuditLogger:
         self,
         tenant_id: str,
         session_id: str,
-        agent_id: Optional[str] = None,
+        agent_id: str | None = None,
     ) -> None:
         logger.info("session_created", tenant_id=tenant_id, session_id=session_id, agent_id=agent_id)
 
@@ -117,8 +115,8 @@ class AuditLogger:
         self,
         tenant_id: str,
         session_id: str,
-        old_taxonomy: Optional[str],
-        new_taxonomy: Optional[str],
+        old_taxonomy: str | None,
+        new_taxonomy: str | None,
         keep_current: bool,
     ) -> None:
         async with self.db.session() as session:

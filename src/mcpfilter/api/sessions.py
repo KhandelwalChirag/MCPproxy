@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, field_validator
-from typing import Optional
 from uuid import UUID
 
-from .auth import get_tenant_id, get_db
-from ..core.models import Session, TaskPhase
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+
 from ..core.database import Database
+from ..core.models import Session
+from .auth import get_db, get_tenant_id
 
 router = APIRouter()
 
@@ -19,31 +19,31 @@ def _parse_uuid(value: str, field_name: str = "id") -> str:
 
 class SessionResponse(BaseModel):
     id: str
-    agent_id: Optional[str]
-    task_intent: Optional[str]
-    taxonomy: Optional[str]
+    agent_id: str | None
+    task_intent: str | None
+    taxonomy: str | None
     phase: str
     turn_count: int
     tool_count: int
     created_at: str
     last_activity_at: str
-    ended_at: Optional[str]
+    ended_at: str | None
 
 
 class SessionDetailResponse(BaseModel):
     id: str
-    agent_id: Optional[str]
-    task_intent: Optional[str]
-    taxonomy: Optional[str]
+    agent_id: str | None
+    task_intent: str | None
+    taxonomy: str | None
     phase: str
     turn_count: int
     active_tool_ids: list[str]
     tool_call_history: list[dict]
     message_window: list[str]
-    context_hash: Optional[str]
+    context_hash: str | None
     created_at: str
     last_activity_at: str
-    ended_at: Optional[str]
+    ended_at: str | None
     drift_events: list[dict] = []
     refresh_events: list[dict] = []
 
@@ -137,7 +137,7 @@ async def end_session(
     db: Database = Depends(get_db),
 ):
     from datetime import datetime
-    from sqlalchemy import update
+
 
     async with db.session() as session:
         from sqlalchemy import select

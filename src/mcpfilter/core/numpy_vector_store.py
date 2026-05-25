@@ -1,5 +1,5 @@
+
 import numpy as np
-from typing import Optional
 
 
 class NumpyVectorStore:
@@ -54,8 +54,8 @@ class NumpyVectorStore:
         tenant_id: str,
         query_vector: list[float],
         limit: int = 40,
-        score_threshold: Optional[float] = None,
-        query_filter: Optional[dict] = None,
+        score_threshold: float | None = None,
+        query_filter: dict | None = None,
     ) -> list[dict]:
         name = self._collection_name(tenant_id)
         if name not in self._collections:
@@ -102,7 +102,7 @@ class NumpyVectorStore:
             for vid in vector_ids:
                 self._collections[name].pop(str(vid), None)
 
-    def get_collection_info(self, tenant_id: str) -> Optional[dict]:
+    def get_collection_info(self, tenant_id: str) -> dict | None:
         name = self._collection_name(tenant_id)
         if name not in self._collections:
             return None

@@ -1,12 +1,14 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 import os
 
-from .servers import router as servers_router
-from .tools import router as tools_router
-from .sessions import router as sessions_router
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
 from .analytics import router as analytics_router
+from .servers import router as servers_router
+from .sessions import router as sessions_router
 from .system import router as system_router
+from .tools import router as tools_router
+
 
 def create_app() -> FastAPI:
     app = FastAPI(

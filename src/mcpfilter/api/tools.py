@@ -1,11 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, field_validator
-from typing import Optional
 from uuid import UUID
 
-from .auth import get_tenant_id, get_db
-from ..core.models import Tool, ToolDomain
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, field_validator
+
 from ..core.database import Database
+from ..core.models import Tool, ToolDomain
+from .auth import get_db, get_tenant_id
 
 router = APIRouter()
 
@@ -21,24 +21,24 @@ class ToolResponse(BaseModel):
     id: str
     name: str
     server_id: str
-    description: Optional[str]
+    description: str | None
     domain: str
-    tags: Optional[list[str]]
+    tags: list[str] | None
     always_on: bool
     blacklisted: bool
     usage_count: int
-    last_used_at: Optional[str]
+    last_used_at: str | None
 
 
 class ToolUpdate(BaseModel):
-    always_on: Optional[bool] = None
-    blacklisted: Optional[bool] = None
-    domain: Optional[str] = None
-    tags: Optional[list[str]] = None
+    always_on: bool | None = None
+    blacklisted: bool | None = None
+    domain: str | None = None
+    tags: list[str] | None = None
 
     @field_validator("domain")
     @classmethod
-    def domain_valid(cls, v: Optional[str]) -> Optional[str]:
+    def domain_valid(cls, v: str | None) -> str | None:
         if v is not None:
             valid_domains = [d.value for d in ToolDomain]
             if v not in valid_domains:
@@ -55,15 +55,15 @@ class ToolListResponse(BaseModel):
 
 @router.get("", response_model=ToolListResponse)
 async def list_tools(
-    server_id: Optional[str] = Query(None),
-    domain: Optional[str] = Query(None),
+    server_id: str | None = Query(None),
+    domain: str | None = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=100),
     tenant_id: str = Depends(get_tenant_id),
     db: Database = Depends(get_db),
 ):
     async with db.session() as session:
-        from sqlalchemy import select, func
+        from sqlalchemy import func, select
 
         base_query = select(Tool).where(
             Tool.tenant_id == _parse_uuid(tenant_id, "tenant_id"),

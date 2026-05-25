@@ -1,7 +1,13 @@
 from .client import MCPFilterClient
+from .exceptions import (
+    AuthenticationError,
+    ConnectionError,
+    MCPFilterError,
+    NotFoundError,
+    ServerError,
+)
 from .filter import ToolFilter
-from .models import ServerResponse, ToolResponse, SessionResponse, UsageStats, HealthResponse
-from .exceptions import MCPFilterError, ConnectionError, AuthenticationError, NotFoundError, ServerError
+from .models import HealthResponse, ServerResponse, SessionResponse, ToolResponse, UsageStats
 
 __all__ = [
     "MCPFilterClient",

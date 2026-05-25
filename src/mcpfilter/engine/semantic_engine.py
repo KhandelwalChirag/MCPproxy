@@ -1,13 +1,13 @@
-from typing import Optional
+
 from sqlalchemy import select
 
-from .embedding import EmbeddingService
-from .intent import IntentExtractor
-from .scoring import ScoringPipeline, DEFAULT_TAXONOMY_RULES
 from ..core.config import Config
+from ..core.logging import get_logger
 from ..core.models import TaskPhase, ToolTransition
 from ..core.redis_client import RedisClient
-from ..core.logging import get_logger
+from .embedding import EmbeddingService
+from .intent import IntentExtractor
+from .scoring import DEFAULT_TAXONOMY_RULES, ScoringPipeline
 
 logger = get_logger(__name__)
 
@@ -118,7 +118,7 @@ class SemanticEngine:
         recent_tools: list[str],
         all_tool_names: list[str],
     ) -> dict[str, float]:
-        scores = {name: 0.0 for name in all_tool_names}
+        scores = dict.fromkeys(all_tool_names, 0.0)
 
         if not recent_tools:
             return scores
@@ -201,5 +201,5 @@ class SemanticEngine:
             }.items()
         }
 
-    def get_taxonomy_rules(self, taxonomy: Optional[str]) -> dict:
+    def get_taxonomy_rules(self, taxonomy: str | None) -> dict:
         return DEFAULT_TAXONOMY_RULES.get(taxonomy, {"always_include_domains": [], "always_include_tools": []})
