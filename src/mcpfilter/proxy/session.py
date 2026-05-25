@@ -1,11 +1,10 @@
-import uuid
 import hashlib
-import json
+import uuid
 from datetime import datetime
-from typing import Optional
+
+from ..core.logging import get_logger
 from ..core.models import Session, TaskPhase, ToolTransition
 from ..core.redis_client import RedisClient
-from ..core.logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -17,11 +16,11 @@ class SessionManager:
     async def create_session(
         self,
         tenant_id: str,
-        agent_id: Optional[str] = None,
-        task_intent: Optional[str] = None,
-        taxonomy: Optional[str] = None,
-        task_intent_embedding: Optional[list[float]] = None,
-        message: Optional[str] = None,
+        agent_id: str | None = None,
+        task_intent: str | None = None,
+        taxonomy: str | None = None,
+        task_intent_embedding: list[float] | None = None,
+        message: str | None = None,
         db=None,
         semantic_engine=None,
     ) -> Session:
@@ -77,7 +76,7 @@ class SessionManager:
         logger.info("session_created", session_id=session_id, tenant_id=tenant_id, agent_id=agent_id)
         return session_data
 
-    async def get_session(self, session_id: str) -> Optional[dict]:
+    async def get_session(self, session_id: str) -> dict | None:
         return await self.redis.get_json(f"session:{session_id}")
 
     async def update_session(self, session_id: str, updates: dict) -> None:
@@ -93,7 +92,7 @@ class SessionManager:
         self,
         session_id: str,
         tool_name: str,
-        tool_id: Optional[str] = None,
+        tool_id: str | None = None,
     ) -> None:
         session = await self.get_session(session_id)
         if not session:
@@ -145,7 +144,7 @@ class SessionManager:
             await self.redis.set_json(f"session:{session_id}", session, ttl_seconds=14400)
             logger.info("phase_transition", session_id=session_id, old_phase=old_phase, new_phase=phase.value)
 
-    async def end_session(self, session_id: str, db=None) -> Optional[dict]:
+    async def end_session(self, session_id: str, db=None) -> dict | None:
         session = await self.get_session(session_id)
         if session:
             session["ended_at"] = datetime.utcnow().isoformat()
@@ -163,8 +162,9 @@ class SessionManager:
         if len(tool_history) < 2:
             return
 
-        from sqlalchemy import select
         from collections import Counter
+
+        from sqlalchemy import select
 
         transitions = Counter()
         for i in range(len(tool_history) - 1):
@@ -219,12 +219,12 @@ class SessionManager:
 
     def _compute_context_hash(self, session: dict) -> str:
         components = [
-            session.get("task_intent", ""),
-            session.get("phase", ""),
+            session.get("task_intent", "") or "",
+            session.get("phase", "") or "",
             str(len(session.get("active_tool_ids", []))),
             session.get("message_window", [""])[-1] if session.get("message_window") else "",
         ]
-        return hashlib.sha256("|".join(components).encode()).hexdigest()[:16]
+        return hashlib.sha256("|".join(str(c) for c in components).encode()).hexdigest()[:16]
 
     def detect_phase_from_tool_calls(self, tool_call_history: list[dict]) -> TaskPhase:
         if not tool_call_history:

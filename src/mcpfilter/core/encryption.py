@@ -1,8 +1,9 @@
+import base64
 import hashlib
 import os
-import base64
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
 from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 
 def derive_key(secret: str, salt: bytes = b"mcpfilter_v1") -> bytes:
@@ -20,7 +21,7 @@ def encrypt_value(plaintext: str, secret_key: str) -> str:
     iv = os.urandom(12)
     cipher = Cipher(algorithms.AES(key), modes.GCM(iv), backend=default_backend())
     encryptor = cipher.encryptor()
-    ciphertext = encryptor.ciphertext
+    ciphertext = encryptor.update(plaintext.encode("utf-8")) + encryptor.finalize()
     tag = encryptor.tag
     combined = iv + tag + ciphertext
     return base64.b64encode(combined).decode("utf-8")
@@ -34,7 +35,7 @@ def decrypt_value(encrypted: str, secret_key: str) -> str:
     ciphertext = combined[28:]
     cipher = Cipher(algorithms.AES(key), modes.GCM(iv, tag), backend=default_backend())
     decryptor = cipher.decryptor()
-    plaintext = decryptor.decrypt(ciphertext)
+    plaintext = decryptor.update(ciphertext) + decryptor.finalize()
     return plaintext.decode("utf-8")
 
 

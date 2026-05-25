@@ -1,14 +1,14 @@
 import json
-from typing import Any, Optional
+from typing import Any
+
 from redis.asyncio import Redis
-from redis.asyncio.client import Pipeline
 
 
 class RedisClient:
     def __init__(self, url: str, tenant_id: str):
         self.url = url
         self.tenant_id = tenant_id
-        self._client: Optional[Redis] = None
+        self._client: Redis | None = None
 
     def _key(self, key: str) -> str:
         return f"mcpfilter:{self.tenant_id}:{key}"
@@ -20,14 +20,14 @@ class RedisClient:
         if self._client:
             await self._client.aclose()
 
-    async def get(self, key: str) -> Optional[bytes]:
+    async def get(self, key: str) -> bytes | None:
         return await self._client.get(self._key(key))  # type: ignore
 
     async def set(
         self,
         key: str,
         value: bytes,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         full_key = self._key(key)
         if ttl_seconds:
@@ -41,7 +41,7 @@ class RedisClient:
     async def exists(self, key: str) -> bool:
         return await self._client.exists(self._key(key)) > 0  # type: ignore
 
-    async def get_json(self, key: str) -> Optional[Any]:
+    async def get_json(self, key: str) -> Any | None:
         data = await self.get(key)
         if data is None:
             return None
@@ -51,7 +51,7 @@ class RedisClient:
         self,
         key: str,
         value: Any,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         await self.set(key, json.dumps(value).encode("utf-8"), ttl_seconds)
 

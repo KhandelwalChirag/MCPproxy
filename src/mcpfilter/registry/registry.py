@@ -1,9 +1,9 @@
 import asyncio
 from datetime import datetime
-from typing import Optional
+
+from ..core.logging import get_logger
 from ..core.models import MCPServer, Tool, ToolDomain
 from ..core.redis_client import RedisClient
-from ..core.logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -40,7 +40,7 @@ class ToolRegistry:
                 for t in tools
             ]
 
-    async def get_tool_by_name(self, tenant_id: str, tool_name: str) -> Optional[dict]:
+    async def get_tool_by_name(self, tenant_id: str, tool_name: str) -> dict | None:
         async with self.db.session() as session:
             from sqlalchemy import select
             query = select(Tool).where(
@@ -70,10 +70,10 @@ class ToolRegistry:
         tenant_id: str,
         server_id: str,
         name: str,
-        description: Optional[str] = None,
-        input_schema: Optional[dict] = None,
+        description: str | None = None,
+        input_schema: dict | None = None,
         domain: ToolDomain = ToolDomain.FILESYSTEM,
-        tags: Optional[list[str]] = None,
+        tags: list[str] | None = None,
     ) -> dict:
         async with self.db.session() as session:
             from sqlalchemy import select
@@ -84,7 +84,7 @@ class ToolRegistry:
             )
             existing = await session.execute(query)
             tool = existing.scalar_one_or_none()
-            
+
             if tool:
                 tool.description = description
                 tool.input_schema = input_schema
@@ -102,10 +102,10 @@ class ToolRegistry:
                     tags=tags,
                 )
                 session.add(tool)
-            
+
             await session.commit()
             await session.refresh(tool)
-            
+
             return {
                 "id": tool.id,
                 "name": tool.name,
@@ -117,7 +117,7 @@ class ToolRegistry:
         tenant_id: str,
         tool_id: str,
         updates: dict,
-    ) -> Optional[dict]:
+    ) -> dict | None:
         async with self.db.session() as session:
             from sqlalchemy import select
             query = select(Tool).where(
@@ -128,7 +128,7 @@ class ToolRegistry:
             tool = result.scalar_one_or_none()
             if not tool:
                 return None
-            
+
             if "always_on" in updates:
                 tool.always_on = updates["always_on"]
             if "blacklisted" in updates:
@@ -137,10 +137,10 @@ class ToolRegistry:
                 tool.domain = ToolDomain(updates["domain"])
             if "tags" in updates:
                 tool.tags = updates["tags"]
-            
+
             tool.updated_at = datetime.utcnow()
             await session.commit()
-            
+
             return {
                 "id": tool.id,
                 "name": tool.name,
@@ -186,13 +186,13 @@ class ToolRegistry:
         tool = await self.get_tool_by_name(tenant_id, tool_name)
         if not tool:
             raise ValueError(f"Tool not found: {tool_name}")
-        
+
         await self.increment_usage(tenant_id, tool_name)
-        
+
         server = await self._get_server(tenant_id, tool["server_id"])
         if not server:
             raise ValueError(f"Server not found for tool: {tool_name}")
-        
+
         try:
             result = await self._call_mcp_tool(server, tool_name, arguments)
             return result
@@ -200,7 +200,7 @@ class ToolRegistry:
             logger.error("tool_call_failed", tool_name=tool_name, error=str(e))
             raise
 
-    async def _get_server(self, tenant_id: str, server_id: str) -> Optional[dict]:
+    async def _get_server(self, tenant_id: str, server_id: str) -> dict | None:
         async with self.db.session() as session:
             from sqlalchemy import select
             query = select(MCPServer).where(
@@ -241,7 +241,7 @@ class ToolRegistry:
                 return await self._call_via_http(server, tool_name, arguments, timeout)
             else:
                 raise ValueError(f"Unsupported transport type: {transport_type}")
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.error("tool_call_timeout", server=server["name"], tool=tool_name)
             raise
         except Exception as e:
@@ -285,14 +285,13 @@ class ToolRegistry:
         if not url:
             raise ValueError("SSE transport requires a URL")
 
-        async with sse_client(url) as (read, write):
-            async with ClientSession(read, write) as session:
-                await session.initialize()
-                result = await asyncio.wait_for(
-                    session.call_tool(tool_name, arguments=arguments),
-                    timeout=timeout,
-                )
-                return self._format_tool_result(result)
+        async with sse_client(url) as (read, write), ClientSession(read, write) as session:
+            await session.initialize()
+            result = await asyncio.wait_for(
+                session.call_tool(tool_name, arguments=arguments),
+                timeout=timeout,
+            )
+            return self._format_tool_result(result)
 
     async def _call_via_http(
         self,
@@ -301,7 +300,6 @@ class ToolRegistry:
         arguments: dict,
         timeout: int,
     ) -> dict:
-        import httpx
         from mcp import ClientSession
         from mcp.client.streamable_http import streamablehttp_client
 

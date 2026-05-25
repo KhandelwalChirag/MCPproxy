@@ -1,11 +1,10 @@
-from typing import Optional
-from ..core.models import TaskPhase, Tool
+
 from ..core.logging import get_logger
 from ..core.metrics import (
-    TOOLS_LIST_REQUESTS,
+    FILTERED_OUT_TOOL_CALLS,
     TOOLS_CALL_REQUESTS,
     TOOLS_LIST_DURATION,
-    FILTERED_OUT_TOOL_CALLS,
+    TOOLS_LIST_REQUESTS,
 )
 
 logger = get_logger(__name__)
@@ -140,7 +139,7 @@ class ToolCallHandler:
         self,
         session_id: str,
         tool_name: str,
-        arguments: Optional[dict] = None,
+        arguments: dict | None = None,
     ) -> dict:
         import time
         start = time.monotonic()
@@ -219,7 +218,7 @@ class ToolCallHandler:
             TOOLS_CALL_REQUESTS.labels(tool_name=tool_name, success="false").inc()
             return {"error": str(e), "success": False}
 
-    async def _handle_refresh(self, session: dict, arguments: Optional[dict]) -> dict:
+    async def _handle_refresh(self, session: dict, arguments: dict | None) -> dict:
         new_context = arguments.get("new_context", "") if arguments else ""
         keep_current = arguments.get("keep_current", True) if arguments else True
 
@@ -297,7 +296,7 @@ class ToolCallHandler:
                 new_phase=new_phase.value,
             )
 
-    async def _check_drift(self, session_id: str, session: dict, arguments: Optional[dict]) -> None:
+    async def _check_drift(self, session_id: str, session: dict, arguments: dict | None) -> None:
         if arguments:
             message = arguments.get("new_context") or str(arguments)
         else:

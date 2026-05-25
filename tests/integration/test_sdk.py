@@ -1,23 +1,23 @@
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
-import asyncio
 
 from mcpfilter.sdk.client import MCPFilterClient
-from mcpfilter.sdk.filter import ToolFilter
-from mcpfilter.sdk.models import (
-    ServerResponse,
-    ToolResponse,
-    SessionResponse,
-    UsageStats,
-    HealthResponse,
-    SyncResponse,
-)
 from mcpfilter.sdk.exceptions import (
-    MCPFilterError,
-    ConnectionError,
     AuthenticationError,
+    ConnectionError,
+    MCPFilterError,
     NotFoundError,
     ServerError,
+)
+from mcpfilter.sdk.filter import ToolFilter
+from mcpfilter.sdk.models import (
+    HealthResponse,
+    ServerResponse,
+    SessionResponse,
+    SyncResponse,
+    ToolResponse,
+    UsageStats,
 )
 
 
@@ -246,10 +246,11 @@ class TestToolFilter:
 
     @pytest.mark.asyncio
     async def test_tool_filter_async_context_manager(self):
-        with patch.object(ToolFilter, "start", new_callable=AsyncMock):
-            with patch.object(ToolFilter, "stop", new_callable=AsyncMock):
+        with patch.object(ToolFilter, "start", new_callable=AsyncMock) as mock_start:
+            with patch.object(ToolFilter, "stop", new_callable=AsyncMock) as mock_stop:
                 async with ToolFilter() as tf:
-                    tf.start.assert_not_called()
+                    mock_start.assert_called_once()
+                mock_stop.assert_called_once()
 
 
 class TestSDKExceptions:

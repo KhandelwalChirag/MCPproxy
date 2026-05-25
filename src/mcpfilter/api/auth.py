@@ -1,13 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Header
-from typing import Optional
-from uuid import UUID
-from sqlalchemy import select, update, delete, func
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..core.encryption import hash_api_key, constant_time_compare
-from ..core.models import ApiKey, Tenant
+from fastapi import Depends, Header, HTTPException
+from sqlalchemy import func, select, update
+
 from ..core.database import Database
+from ..core.encryption import hash_api_key
 from ..core.logging import get_logger
+from ..core.models import ApiKey
 
 logger = get_logger(__name__)
 
@@ -33,7 +31,7 @@ async def get_db():
 
 
 async def get_tenant_id(
-    authorization: Optional[str] = Header(None),
+    authorization: str | None = Header(None),
     db: Database = Depends(get_db),
 ) -> str:
     if _is_local_mode():
@@ -81,7 +79,7 @@ async def _update_key_last_used(db: Database, key_hash: str) -> None:
 
 
 async def require_admin(
-    authorization: Optional[str] = Header(None),
+    authorization: str | None = Header(None),
     db: Database = Depends(get_db),
 ) -> str:
     if _is_local_mode():

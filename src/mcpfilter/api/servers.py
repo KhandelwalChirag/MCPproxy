@@ -1,12 +1,11 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, field_validator
-from typing import Optional
-from uuid import UUID
-from datetime import datetime
 
-from .auth import get_tenant_id, require_admin, get_db
-from ..core.models import MCPServer, Tenant, TransportType
 from ..core.database import Database
+from ..core.models import MCPServer, Tenant, TransportType
+from .auth import get_db, get_tenant_id
 
 router = APIRouter()
 
@@ -21,10 +20,10 @@ def _parse_uuid(value: str, field_name: str = "id") -> str:
 class ServerCreate(BaseModel):
     name: str
     transport_type: str
-    command: Optional[str] = None
-    args: Optional[list[str]] = None
-    env: Optional[dict[str, str]] = None
-    url: Optional[str] = None
+    command: str | None = None
+    args: list[str] | None = None
+    env: dict[str, str] | None = None
+    url: str | None = None
     enabled: bool = True
 
     @field_validator("name")
@@ -45,14 +44,14 @@ class ServerCreate(BaseModel):
 
     @field_validator("command")
     @classmethod
-    def command_length(cls, v: Optional[str]) -> Optional[str]:
+    def command_length(cls, v: str | None) -> str | None:
         if v and len(v) > 1024:
             raise ValueError("command must be 1024 characters or less")
         return v
 
     @field_validator("url")
     @classmethod
-    def url_length(cls, v: Optional[str]) -> Optional[str]:
+    def url_length(cls, v: str | None) -> str | None:
         if v and len(v) > 1024:
             raise ValueError("url must be 1024 characters or less")
         return v
@@ -64,14 +63,14 @@ class ServerResponse(BaseModel):
     transport_type: str
     health_status: str
     tool_count: int
-    last_sync_at: Optional[str]
+    last_sync_at: str | None
     enabled: bool
 
 
 class SyncResponse(BaseModel):
     status: str
     tools_count: int = 0
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class ServerListResponse(BaseModel):
@@ -86,7 +85,7 @@ async def create_server(
     db: Database = Depends(get_db),
 ):
     async with db.session() as session:
-        from sqlalchemy import select, func
+        from sqlalchemy import func, select
 
         tenant_count = await session.execute(
             select(func.count(MCPServer.id)).where(MCPServer.tenant_id == _parse_uuid(tenant_id, "tenant_id"))
@@ -218,12 +217,12 @@ async def sync_server(
     tenant_id: str = Depends(get_tenant_id),
     db: Database = Depends(get_db),
 ):
-    from ..registry.syncer import SyncWorker
     from ..core.config import Config
+    from ..core.logging import get_logger
     from ..core.qdrant_client import QdrantClientWrapper
     from ..core.redis_client import RedisClient
     from ..engine.embedding import EmbeddingService
-    from ..core.logging import get_logger
+    from ..registry.syncer import SyncWorker
 
     logger = get_logger(__name__)
 

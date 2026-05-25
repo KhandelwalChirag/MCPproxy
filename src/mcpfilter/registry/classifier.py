@@ -1,7 +1,7 @@
-from typing import Optional
-from ..core.models import ToolDomain
-from ..core.logging import get_logger
 import re
+
+from ..core.logging import get_logger
+from ..core.models import ToolDomain
 
 logger = get_logger(__name__)
 
@@ -22,19 +22,39 @@ DOMAIN_KEYWORDS = {
 
 
 class DomainClassifier:
-    def classify(self, tool_name: str, description: Optional[str] = None) -> ToolDomain:
+    def classify(self, tool_name: str, description: str | None = None) -> ToolDomain:
         text = f"{tool_name} {description or ''}".lower()
-        
+
+        # Exact match logic can be tricky if we just check `kw in text`. Let's use word boundaries to be more robust.
+
         scores: dict[ToolDomain, int] = {}
         for domain, keywords in DOMAIN_KEYWORDS.items():
-            score = sum(1 for kw in keywords if kw in text)
+            score = 0
+            normalized_text = text.replace("_", " ").replace("-", " ")
+            for kw in keywords:
+                # Use a slightly looser match since tool names might use underscores
+                # like 'list_tables' -> 'list' and 'tables'
+                # Let's replace underscores and hyphens with spaces for the regex
+                normalized_kw = kw.replace("_", " ").replace("-", " ")
+                if re.search(r"\b" + re.escape(normalized_kw) + r"\b", normalized_text):
+                    score += 1
             if score > 0:
                 scores[domain] = score
-        
+
         if not scores:
             return ToolDomain.FILESYSTEM
-        
-        return max(scores, key=scores.get)  # type: ignore
+
+        if ToolDomain.TESTING in scores and ToolDomain.CODE_EXECUTION in scores:
+            scores[ToolDomain.TESTING] += scores[ToolDomain.CODE_EXECUTION]
+
+        if ToolDomain.DATABASE in scores and ToolDomain.CODE_EXECUTION in scores:
+            scores[ToolDomain.DATABASE] += scores[ToolDomain.CODE_EXECUTION]
+
+        if ToolDomain.DATABASE in scores and ToolDomain.FILESYSTEM in scores:
+            scores[ToolDomain.DATABASE] += scores[ToolDomain.FILESYSTEM]
+
+        best_domain = max(scores, key=scores.get)
+        return best_domain  # type: ignore
 
     def classify_batch(self, tools: list[dict]) -> dict[str, ToolDomain]:
         results = {}

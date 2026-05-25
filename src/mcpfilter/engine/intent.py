@@ -1,8 +1,7 @@
-from typing import Optional
-from openai import AsyncOpenAI
-import httpx
 
-from ..core.config import OpenAIConfig, IntentExtractionConfig
+from openai import AsyncOpenAI
+
+from ..core.config import OpenAIConfig
 from ..core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -28,7 +27,7 @@ class IntentExtractor:
     def __init__(self, config: OpenAIConfig):
         self.config = config
         self.intent_config = config.intent_extraction
-        self._client: Optional[AsyncOpenAI] = None
+        self._client: AsyncOpenAI | None = None
 
     def _get_client(self) -> AsyncOpenAI:
         if self._client is None:
@@ -40,7 +39,7 @@ class IntentExtractor:
     async def extract_intent(
         self,
         session_id: str,
-        first_message: Optional[str] = None,
+        first_message: str | None = None,
     ) -> dict:
         if not first_message:
             return {
@@ -82,19 +81,19 @@ class IntentExtractor:
 
     def _fallback_extraction(self, message: str) -> dict:
         message_lower = message.lower()
-        
+
         taxonomy = None
         for tax, keywords in TAXONOMY_KEYWORDS.items():
             if any(kw in message_lower for kw in keywords):
                 taxonomy = tax
                 break
-        
+
         phase = "exploration"
         for ph, keywords in PHASE_KEYWORDS.items():
             if any(kw in message_lower for kw in keywords):
                 phase = ph
                 break
-        
+
         return {
             "task_intent": message[:100] if len(message) > 100 else message,
             "taxonomy": taxonomy,

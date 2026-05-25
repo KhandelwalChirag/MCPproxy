@@ -1,10 +1,10 @@
+
 import numpy as np
-from typing import Optional
 from sentence_transformers import CrossEncoder
 
 from ..core.config import SemanticConfig
-from ..core.models import TaskPhase, ToolDomain
 from ..core.logging import get_logger
+from ..core.models import TaskPhase, ToolDomain
 
 logger = get_logger(__name__)
 
@@ -46,7 +46,7 @@ DEFAULT_TAXONOMY_RULES = {
 class ScoringPipeline:
     def __init__(self, config: SemanticConfig):
         self.config = config
-        self._cross_encoder: Optional[CrossEncoder] = None
+        self._cross_encoder: CrossEncoder | None = None
 
     def score_tools(
         self,
@@ -102,20 +102,20 @@ class ScoringPipeline:
             except ValueError:
                 scores[tool["name"]] = 0.1
                 continue
-            
+
             if tool_domain in preferred_domains:
                 scores[tool["name"]] = 1.0
             else:
                 scores[tool["name"]] = 0.1
         return scores
 
-    def _compute_taxonomy_scores(self, taxonomy: Optional[str], tools: list[dict]) -> dict[str, float]:
+    def _compute_taxonomy_scores(self, taxonomy: str | None, tools: list[dict]) -> dict[str, float]:
         if not taxonomy:
             return {t["name"]: 0.0 for t in tools}
 
         rule = DEFAULT_TAXONOMY_RULES.get(taxonomy, {"always_include_domains": []})
         always_include_domains = rule.get("always_include_domains", [])
-        
+
         scores = {}
         for tool in tools:
             tool_domain_str = tool.get("domain", "")
@@ -139,23 +139,23 @@ class ScoringPipeline:
     def _rerank_local(self, tools: list[dict], session: dict) -> list[dict]:
         if self._cross_encoder is None:
             self._cross_encoder = CrossEncoder(self.config.reranker_model)
-        
+
         if len(tools) <= self.config.reranker_top_n:
             return tools
-        
+
         query = session.get("task_intent", "")
         if not query and session.get("message_window"):
             query = session["message_window"][-1]
-        
+
         pairs = [(query, f"{t.get('name', '')}: {t.get('description', '')}") for t in tools]
         scores = self._cross_encoder.predict(pairs)
-        
+
         if isinstance(scores, np.ndarray):
             scores = scores.tolist()
-        
+
         scored = list(zip(tools, scores))
         scored.sort(key=lambda x: x[1], reverse=True)
-        
+
         return [t for t, _ in scored[: self.config.reranker_top_n]]
 
     def _rerank_api(self, tools: list[dict], session: dict) -> list[dict]:

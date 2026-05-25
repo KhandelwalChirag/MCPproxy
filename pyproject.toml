@@ -23,12 +23,6 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 
-[project.urls]
-Homepage = "https://github.com/anomalyco/mcp-filter"
-Documentation = "https://github.com/anomalyco/mcp-filter#readme"
-Repository = "https://github.com/anomalyco/mcp-filter"
-Issues = "https://github.com/anomalyco/mcp-filter/issues"
-
 dependencies = [
     "click>=8.1.0",
     "aiosqlite>=0.20.0",
@@ -56,6 +50,12 @@ dependencies = [
     "cryptography>=44.0.0",
     "tenacity>=9.0.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/anomalyco/mcp-filter"
+Documentation = "https://github.com/anomalyco/mcp-filter#readme"
+Repository = "https://github.com/anomalyco/mcp-filter"
+Issues = "https://github.com/anomalyco/mcp-filter/issues"
 
 [project.optional-dependencies]
 dev = [

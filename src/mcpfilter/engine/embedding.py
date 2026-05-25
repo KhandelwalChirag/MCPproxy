@@ -1,9 +1,8 @@
-import numpy as np
-from typing import Optional
-from openai import AsyncOpenAI
-import httpx
 
-from ..core.config import OpenAIConfig, EmbeddingConfig
+import numpy as np
+from openai import AsyncOpenAI
+
+from ..core.config import OpenAIConfig
 from ..core.logging import get_logger
 
 logger = get_logger(__name__)
@@ -13,7 +12,7 @@ class EmbeddingService:
     def __init__(self, config: OpenAIConfig):
         self.config = config
         self.embedding_config = config.embedding
-        self._client: Optional[AsyncOpenAI] = None
+        self._client: AsyncOpenAI | None = None
         self._model = None
 
     def _get_client(self) -> AsyncOpenAI:

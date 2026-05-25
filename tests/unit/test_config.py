@@ -1,10 +1,9 @@
-import pytest
 from mcpfilter.core.config import (
     Config,
-    ProxyConfig,
-    SemanticConfig,
     MCPServerConfig,
     MCPServerTransport,
+    ProxyConfig,
+    SemanticConfig,
 )
 
 

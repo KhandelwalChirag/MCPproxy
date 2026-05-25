@@ -1,16 +1,14 @@
-from typing import Optional
 import asyncio
 import json
+
 from mcp.server import Server
-from mcp.types import Tool, TextContent
 from mcp.server.stdio import stdio_server
-from mcp.server.sse import sse_server
-from mcp.server.highlevel import create_server
+from mcp.types import TextContent, Tool
 
 from ..core.config import Config
 from ..core.logging import get_logger
+from .handlers import ToolCallHandler, ToolListHandler
 from .session import SessionManager
-from .handlers import ToolListHandler, ToolCallHandler
 
 logger = get_logger(__name__)
 
@@ -18,10 +16,10 @@ logger = get_logger(__name__)
 class MCPProxyServer:
     def __init__(self, config: Config):
         self.config = config
-        self.server: Optional[Server] = None
-        self.session_manager: Optional[SessionManager] = None
-        self.tool_list_handler: Optional[ToolListHandler] = None
-        self.tool_call_handler: Optional[ToolCallHandler] = None
+        self.server: Server | None = None
+        self.session_manager: SessionManager | None = None
+        self.tool_list_handler: ToolListHandler | None = None
+        self.tool_call_handler: ToolCallHandler | None = None
         self._running = False
         self._db = None
         self._semantic_engine = None
@@ -40,12 +38,9 @@ class MCPProxyServer:
         self._db = db
         self._semantic_engine = semantic_engine
 
-        self.server = create_server(
-            "mcp-filter",
-            "1.0.0",
-        )
+        self.server = Server("mcp-filter")
 
-    async def handle_initialize(self, session_id: str, agent_id: Optional[str] = None, message: Optional[str] = None) -> dict:
+    async def handle_initialize(self, session_id: str, agent_id: str | None = None, message: str | None = None) -> dict:
         if self.session_manager:
             db = getattr(self, '_db', None)
             semantic_engine = getattr(self, '_semantic_engine', None)
@@ -172,7 +167,7 @@ class MCPProxyServer:
                             }
                             await websocket.send_text(f"event: message\ndata: {json.dumps(response)}\n\n")
 
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         await websocket.send_text("event: ping\ndata: {}\n\n")
 
             except WebSocketDisconnect:

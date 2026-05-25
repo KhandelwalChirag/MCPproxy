@@ -1,22 +1,23 @@
 import pytest
+
 from mcpfilter.core.encryption import (
-    encrypt_value,
+    constant_time_compare,
     decrypt_value,
     derive_key,
-    hash_api_key,
+    encrypt_value,
     generate_api_key,
-    constant_time_compare,
+    hash_api_key,
 )
 
 
 def test_encrypt_decrypt_roundtrip():
     secret = "test-secret-key"
     plaintext = "my-api-token-123"
-    
+
     encrypted = encrypt_value(plaintext, secret)
     assert encrypted != plaintext
     assert len(encrypted) > len(plaintext)
-    
+
     decrypted = decrypt_value(encrypted, secret)
     assert decrypted == plaintext
 
@@ -24,10 +25,10 @@ def test_encrypt_decrypt_roundtrip():
 def test_encrypt_different_ciphertexts():
     secret = "test-secret-key"
     plaintext = "same-text"
-    
+
     enc1 = encrypt_value(plaintext, secret)
     enc2 = encrypt_value(plaintext, secret)
-    
+
     assert enc1 != enc2
 
 
@@ -35,9 +36,9 @@ def test_decrypt_wrong_secret_fails():
     secret1 = "secret-one"
     secret2 = "secret-two"
     plaintext = "sensitive-data"
-    
+
     encrypted = encrypt_value(plaintext, secret1)
-    
+
     with pytest.raises(Exception):
         decrypt_value(encrypted, secret2)
 
@@ -59,7 +60,7 @@ def test_hash_api_key():
     key = "sk-live-abc123"
     hash1 = hash_api_key(key)
     hash2 = hash_api_key(key)
-    
+
     assert hash1 == hash2
     assert len(hash1) == 64
 

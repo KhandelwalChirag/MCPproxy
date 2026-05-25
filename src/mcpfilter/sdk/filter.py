@@ -1,5 +1,3 @@
-import asyncio
-from typing import Optional
 from ..core.config import Config
 from ..core.logging import get_logger
 
@@ -12,9 +10,9 @@ class ToolFilter:
     Use this when running MCP Filter in the same process as your agent.
     """
 
-    def __init__(self, config_path: Optional[str] = None):
+    def __init__(self, config_path: str | None = None):
         self.config_path = config_path
-        self._cfg: Optional[Config] = None
+        self._cfg: Config | None = None
         self._db = None
         self._redis_client = None
         self._qdrant = None
@@ -32,32 +30,32 @@ class ToolFilter:
 
     async def start(self):
         """Starts the proxy server and management API."""
+        from ..core.audit import AuditLogger
         from ..core.logging import setup_logging
         from ..engine.embedding import EmbeddingService
         from ..engine.intent import IntentExtractor
         from ..engine.semantic_engine import SemanticEngine
-        from ..registry.registry import ToolRegistry
-        from ..registry.classifier import DomainClassifier
-        from ..proxy.session import SessionManager
-        from ..proxy.handlers import ToolListHandler, ToolCallHandler
+        from ..proxy.handlers import ToolCallHandler, ToolListHandler
         from ..proxy.server import MCPProxyServer
-        from ..core.audit import AuditLogger
+        from ..proxy.session import SessionManager
+        from ..registry.classifier import DomainClassifier
+        from ..registry.registry import ToolRegistry
 
         self._cfg = Config.load(config_path=self.config_path)
         setup_logging(log_level=self._cfg.log_level, production=False)
 
         if self._cfg.mode.mode == "local":
-            from ..core.sqlite_database import SQLiteDatabase
             from ..core.memory_cache import MemoryCache
             from ..core.numpy_vector_store import NumpyVectorStore
+            from ..core.sqlite_database import SQLiteDatabase
 
             self._db = SQLiteDatabase(self._cfg.database.url or "sqlite+aiosqlite:///./mcpfilter.db")
             self._redis_client = MemoryCache(tenant_id="local")
             self._qdrant = NumpyVectorStore()
         else:
             from ..core.database import Database
-            from ..core.redis_client import RedisClient
             from ..core.qdrant_client import QdrantClientWrapper
+            from ..core.redis_client import RedisClient
 
             self._db = Database(self._cfg.database)
             self._redis_client = RedisClient(self._cfg.redis.url, tenant_id="system")

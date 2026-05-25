@@ -1,4 +1,4 @@
-from typing import Optional
+
 from qdrant_client import QdrantClient as QdrantBaseClient
 from qdrant_client.http import models
 from qdrant_client.http.models import Distance, VectorParams
@@ -8,7 +8,7 @@ class QdrantClientWrapper:
     def __init__(self, url: str, collection_prefix: str = "tools"):
         self.url = url
         self.collection_prefix = collection_prefix
-        self._client: Optional[QdrantBaseClient] = None
+        self._client: QdrantBaseClient | None = None
 
     def connect(self) -> None:
         self._client = QdrantBaseClient(url=self.url, prefer_grpc=True)
@@ -61,8 +61,8 @@ class QdrantClientWrapper:
         tenant_id: str,
         query_vector: list[float],
         limit: int = 40,
-        score_threshold: Optional[float] = None,
-        query_filter: Optional[dict] = None,
+        score_threshold: float | None = None,
+        query_filter: dict | None = None,
     ) -> list[dict]:
         name = self._collection_name(tenant_id)
         search_params = models.SearchParams(hnsw_ef=128)
@@ -90,7 +90,7 @@ class QdrantClientWrapper:
             points_selector=models.PointIdsList(points=vector_ids),
         )
 
-    def get_collection_info(self, tenant_id: str) -> Optional[dict]:
+    def get_collection_info(self, tenant_id: str) -> dict | None:
         name = self._collection_name(tenant_id)
         if not self._client.collection_exists(name):
             return None

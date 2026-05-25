@@ -1,7 +1,15 @@
+
 import httpx
-from typing import Optional
-from .models import ServerResponse, ToolResponse, SessionResponse, UsageStats, HealthResponse, SyncResponse
-from .exceptions import ConnectionError, AuthenticationError, NotFoundError, ServerError
+
+from .exceptions import AuthenticationError, NotFoundError, ServerError
+from .models import (
+    HealthResponse,
+    ServerResponse,
+    SessionResponse,
+    SyncResponse,
+    ToolResponse,
+    UsageStats,
+)
 
 
 class MCPFilterClient:
@@ -10,11 +18,11 @@ class MCPFilterClient:
     def __init__(
         self,
         base_url: str = "http://localhost:3002",
-        api_key: Optional[str] = None,
+        api_key: str | None = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
-        self._client: Optional[httpx.AsyncClient] = None
+        self._client: httpx.AsyncClient | None = None
 
     async def _get_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
@@ -46,10 +54,10 @@ class MCPFilterClient:
         self,
         name: str,
         transport_type: str,
-        command: Optional[str] = None,
-        args: Optional[list[str]] = None,
-        env: Optional[dict[str, str]] = None,
-        url: Optional[str] = None,
+        command: str | None = None,
+        args: list[str] | None = None,
+        env: dict[str, str] | None = None,
+        url: str | None = None,
         enabled: bool = True,
     ) -> ServerResponse:
         client = await self._get_client()
@@ -93,8 +101,8 @@ class MCPFilterClient:
 
     async def list_tools(
         self,
-        server_id: Optional[str] = None,
-        domain: Optional[str] = None,
+        server_id: str | None = None,
+        domain: str | None = None,
         page: int = 1,
         page_size: int = 50,
     ) -> list[ToolResponse]:
@@ -117,10 +125,10 @@ class MCPFilterClient:
     async def update_tool(
         self,
         tool_id: str,
-        always_on: Optional[bool] = None,
-        blacklisted: Optional[bool] = None,
-        domain: Optional[str] = None,
-        tags: Optional[list[str]] = None,
+        always_on: bool | None = None,
+        blacklisted: bool | None = None,
+        domain: str | None = None,
+        tags: list[str] | None = None,
     ) -> ToolResponse:
         client = await self._get_client()
         payload: dict = {}
@@ -161,8 +169,8 @@ class MCPFilterClient:
 
     async def get_analytics(
         self,
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
     ) -> UsageStats:
         client = await self._get_client()
         params: dict = {}
