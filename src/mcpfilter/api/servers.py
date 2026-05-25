@@ -224,7 +224,7 @@ async def sync_server(
     from ..engine.embedding import EmbeddingService
     from ..registry.syncer import SyncWorker
 
-    logger = get_logger(__name__)
+    get_logger(__name__)
 
     cfg = Config.load()
     redis = RedisClient(cfg.redis.url, tenant_id="system")

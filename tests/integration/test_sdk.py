@@ -248,7 +248,7 @@ class TestToolFilter:
     async def test_tool_filter_async_context_manager(self):
         with patch.object(ToolFilter, "start", new_callable=AsyncMock) as mock_start:
             with patch.object(ToolFilter, "stop", new_callable=AsyncMock) as mock_stop:
-                async with ToolFilter() as tf:
+                async with ToolFilter():
                     mock_start.assert_called_once()
                 mock_stop.assert_called_once()
 

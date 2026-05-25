@@ -118,7 +118,7 @@ class MemoryCache:
             prefix = f"mcpfilter:{self.tenant_id}:"
             result = []
             now = time.time()
-            for full_key, (value, expiry) in list(self._store.items()):
+            for full_key, (_value, expiry) in list(self._store.items()):
                 if expiry is not None and now > expiry:
                     del self._store[full_key]
                     self._remove_key(full_key)

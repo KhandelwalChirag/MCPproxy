@@ -58,7 +58,7 @@ class SyncWorker:
             )
 
             new_tool_ids = []
-            for tool, embedding in zip(tools, embeddings):
+            for tool, embedding in zip(tools, embeddings, strict=False):
                 tool_domain = self.classifier.classify(tool["name"], tool.get("description")) if self.classifier else None
 
                 tool_id = await self._upsert_tool(tenant_id, server_id, tool, tool_domain)
@@ -235,7 +235,7 @@ class SyncWorker:
                 ToolModel.server_id == server_id,
             )
             result = await session.execute(query)
-            return [r for r in result.scalars().all()]
+            return list(result.scalars().all())
 
     async def _mark_stale_tools(self, tenant_id: str, tool_ids: list[str]) -> None:
         async with self.db.session() as session:

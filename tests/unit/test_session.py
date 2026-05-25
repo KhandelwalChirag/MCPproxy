@@ -18,7 +18,7 @@ def mock_redis():
 
         async def scan_keys(self, pattern):
             import fnmatch
-            return [k for k in self.store.keys() if fnmatch.fnmatch(k, pattern.replace("*", ".*"))]
+            return [k for k in self.store if fnmatch.fnmatch(k, pattern.replace("*", ".*"))]
 
     return MockRedis()
 

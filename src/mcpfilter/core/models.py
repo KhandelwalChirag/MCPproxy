@@ -29,27 +29,27 @@ class Base(AsyncAttrs, DeclarativeBase):
     pass
 
 
-class TenantPlan(str, enum.Enum):
+class TenantPlan(enum.StrEnum):
     STARTER = "starter"
     GROWTH = "growth"
     SCALE = "scale"
     ENTERPRISE = "enterprise"
 
 
-class TransportType(str, enum.Enum):
+class TransportType(enum.StrEnum):
     STDIO = "stdio"
     SSE = "sse"
     HTTP = "http"
 
 
-class TaskPhase(str, enum.Enum):
+class TaskPhase(enum.StrEnum):
     EXPLORATION = "exploration"
     EXECUTION = "execution"
     VERIFICATION = "verification"
     INTEGRATION = "integration"
 
 
-class ToolDomain(str, enum.Enum):
+class ToolDomain(enum.StrEnum):
     FILESYSTEM = "filesystem"
     VERSION_CONTROL = "version_control"
     CODE_EXECUTION = "code_execution"

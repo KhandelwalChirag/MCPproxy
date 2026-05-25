@@ -153,7 +153,7 @@ class ScoringPipeline:
         if isinstance(scores, np.ndarray):
             scores = scores.tolist()
 
-        scored = list(zip(tools, scores))
+        scored = list(zip(tools, scores, strict=False))
         scored.sort(key=lambda x: x[1], reverse=True)
 
         return [t for t, _ in scored[: self.config.reranker_top_n]]

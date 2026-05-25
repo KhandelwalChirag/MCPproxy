@@ -67,7 +67,7 @@ async def list_tools(
 
         base_query = select(Tool).where(
             Tool.tenant_id == _parse_uuid(tenant_id, "tenant_id"),
-            Tool.is_active == True,
+            Tool.is_active,
         )
 
         if server_id:

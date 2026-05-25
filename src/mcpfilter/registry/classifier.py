@@ -30,13 +30,12 @@ class DomainClassifier:
         scores: dict[ToolDomain, int] = {}
         for domain, keywords in DOMAIN_KEYWORDS.items():
             score = 0
-            normalized_text = text.replace("_", " ").replace("-", " ")
             for kw in keywords:
                 # Use a slightly looser match since tool names might use underscores
                 # like 'list_tables' -> 'list' and 'tables'
                 # Let's replace underscores and hyphens with spaces for the regex
-                normalized_kw = kw.replace("_", " ").replace("-", " ")
-                if re.search(r"\b" + re.escape(normalized_kw) + r"\b", normalized_text):
+                normalized_text = text.replace('_', ' ').replace('-', ' ')
+                if re.search(r'\b' + re.escape(kw) + r'\b', normalized_text):
                     score += 1
             if score > 0:
                 scores[domain] = score

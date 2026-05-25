@@ -297,10 +297,7 @@ class ToolCallHandler:
             )
 
     async def _check_drift(self, session_id: str, session: dict, arguments: dict | None) -> None:
-        if arguments:
-            message = arguments.get("new_context") or str(arguments)
-        else:
-            message = None
+        message = arguments.get("new_context") or str(arguments) if arguments else None
 
         if message and session.get("task_intent_embedding"):
             drift_detected = await self.semantic_engine.check_context_drift(session, message)
